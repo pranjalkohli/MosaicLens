@@ -25,3 +25,23 @@ function mockCheck({ masked_prompt }) {
     safer_prompt: decision === 'allow' ? '' : masked_prompt.replace(/\[[A-Z]+_\d+\]/g, 'a partner'),
   }
 }
+
+export async function getAlerts() {
+  if (USE_MOCK) return MOCK_ALERTS
+  const res = await fetch(`${BASE}/api/alerts`)
+  if (!res.ok) throw new Error(`Server returned ${res.status}`)
+  return res.json()
+}
+
+// Sample data only, fictional.
+const MOCK_ALERTS = [
+  {
+    id: 1, time: '2026-12-30T11:20:00', risk_score: 90, decision: 'block',
+    inferred_secret: '[COMPANY_1] is switching to [SUPPLIER_1] for an unannounced launch',
+    clues: [
+      { fact: '[SUPPLIER_1] was asked for a sample shipment', employee_id: 'emp-04', time: '2026-12-22T09:10:00' },
+      { fact: '[PROJECT_1] has a launch date in March', employee_id: 'emp-02', time: '2026-12-27T15:40:00' },
+      { fact: '[PROJECT_1] needs parts from [SUPPLIER_1]', employee_id: 'emp-01', time: '2026-12-30T11:20:00' },
+    ],
+  },
+]
