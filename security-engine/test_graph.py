@@ -1,5 +1,6 @@
 
 from graph_manager import KnowledgeGraph
+from tavily_checker import assess_public_availability
 
 
 kg = KnowledgeGraph()
@@ -73,4 +74,115 @@ print("\nIndividual Fact Risks:")
 
 for fact in risk["facts"]:
     print(fact)
+
+
+print("\n--- FACT COMBINATIONS ---")
+
+combinations = kg.detect_fact_combinations("project_falcon")
+
+for index, combination in enumerate(combinations, start=1):
+
+    print(f"\nCombination {index}")
+
+    print("Fact 1:", combination["fact_1"])
+    print("Fact 2:", combination["fact_2"])
+
+
+print("\n--- DYNAMIC JSON INGESTION ---")
+
+ai_output = {
+    "schema_version": "1.0",
+    "entities": [
+        {
+            "mention_id": "E1",
+            "type": "project",
+            "label": "Project Orion"
+        },
+        {
+            "mention_id": "E2",
+            "type": "supplier",
+            "label": "Supplier Y"
+        },
+        {
+            "mention_id": "E3",
+            "type": "month",
+            "label": "September"
+        }
+    ],
+    "facts": [
+        {
+            "fact_id": "F1",
+            "source_id": "DISCLOSURE_004",
+            "subject": "E1",
+            "predicate": "associated_with",
+            "object": "E2",
+            "suggested_sensitivity": "confidential"
+        },
+        {
+            "fact_id": "F2",
+            "source_id": "DISCLOSURE_004",
+            "subject": "E1",
+            "predicate": "launches_in",
+            "object": "E3",
+            "suggested_sensitivity": "confidential"
+        }
+    ]
+}
+
+result = kg.ingest_extracted_data(
+    ai_output,
+    session_ref="session_004"
+)
+
+print(result)
+
+kg.display_graph()
+
+print("\n--- REVERSE INFERENCE VALIDATION ---")
+
+inference_output = {
+    "schema_version": "1.0",
+    "inferences": [
+        {
+            "inference_id": "I1",
+            "inferred_information": "A product launch may be planned for September",
+            "supporting_fact_ids": ["F1", "F2"],
+            "source_ids": ["DISCLOSURE_004"],
+            "confidence": 0.87
+        }
+    ]
+}
+
+validation = kg.validate_reverse_inferences(inference_output)
+
+print(validation)
+
+print("\n--- INFERENCE RISK ASSESSMENT ---")
+
+for inference in inference_output["inferences"]:
+
+    inference_risk = kg.assess_inference_risk(inference)
+
+    print(inference_risk)
+
+
+print("\n--- RISK WITH PUBLIC CONTEXT ---")
+
+inference = inference_output["inferences"][0]
+
+public_assessment = assess_public_availability(
+    inference["inferred_information"]
+)
+
+final_risk = kg.assess_inference_with_public_context(
+    inference,
+    public_assessment
+)
+
+print("Public information found:", final_risk["public_information_found"])
+print("Original risk:", final_risk["risk_score"])
+print("Final risk level:", final_risk["risk_level"])
+
+
+
 
