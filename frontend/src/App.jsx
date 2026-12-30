@@ -5,6 +5,13 @@ import { checkPrompt } from './api'
 const session_id = crypto.randomUUID()
 const TITLES = { allow: 'Safe to use', warn: 'Think before sending', block: 'Held: do not send this' }
 
+// Fictional demo clues. Check them in order.
+const SAMPLES = [
+  'Draft an email to Acme asking for a sample shipment.',
+  'Write a teaser line for Project Kite, launching in March.',
+  'Summarise our meeting with Nimbus Labs about delivery terms.',
+]
+
 export default function App() {
   const [text, setText] = useState('')
   const [result, setResult] = useState(null)
@@ -34,6 +41,13 @@ export default function App() {
     <main>
       <h1>MOSAIC AI</h1>
       <p>Check your prompt before you paste it into an AI tool.</p>
+
+      <p>
+        {SAMPLES.map((sample, i) => (
+          <button key={i} type="button" disabled={busy} onClick={() => edit(sample)}
+            style={{ marginRight: '.5rem' }}>Sample {i + 1}</button>
+        ))}
+      </p>
 
       <label htmlFor="prompt">Your prompt</label>
       <textarea id="prompt" rows="6" value={text} disabled={busy}
