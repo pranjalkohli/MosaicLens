@@ -87,12 +87,15 @@ class KnowledgeGraph:
 
             total_risk += fact_risk
 
-            fact_details.append({
-                "fact": attributes["relationship"],
-                "sensitivity": sensitivity,
-                "unique_sessions": unique_sessions,
-                "risk_score": fact_risk
-            })
+        if not any(
+            fact["fact_id"] == fact_id
+    for fact in fact_details
+):
+         fact_details.append({
+            "fact_id": fact_id,
+            "relationship": data["relationship"],
+            "sensitivity": data.get("sensitivity", "internal")
+    }) 
 
         total_risk = min(total_risk, 100)
 
@@ -475,8 +478,12 @@ class KnowledgeGraph:
 
         confidence_score = confidence * 20
 
+        unique_relationships = {
+            fact["relationship"] for fact in fact_details
+        }
+
         combination_score = min(
-            max(len(supporting_fact_ids) - 1, 0) * 10,
+            max(len(unique_relationships) - 1, 0) * 10,
             30
         )
 
