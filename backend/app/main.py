@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.routers import alerts, facts, prompts, risk
+from app.routers import alerts, facts, graph, prompts, risk
 
 app = FastAPI(title="MosaicLens API")
 
@@ -38,5 +38,5 @@ def health(db: Session = Depends(get_db)):
     return {"status": "ok", "database": "connected"}
 
 
-for module in (prompts, facts, risk, alerts):
+for module in (prompts, facts, risk, alerts, graph):
     app.include_router(module.router)

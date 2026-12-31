@@ -104,14 +104,16 @@ class FactExtractor:
                 prefix + n for n in re.findall(pattern, message)
                 if n.lower() not in self.invalid_entity_names
             ]
+            if prefix.strip():  # masked labels, e.g. [PROJECT_1]
+                found += re.findall(rf"\[{prefix.strip().upper()}_\d+\]", message)
             return list(dict.fromkeys(found))
 
         def exact(text):
-            return rf"\b{re.escape(text)}(?![\w-])"
+            return rf"(?<![\w-]){re.escape(text)}(?![\w-])"
 
         def find(subject, verbs, target):
             """Return the best confidence for a relationship, or None."""
-            kind = subject.split()[0]  # "Project" or "Supplier"
+            kind = re.escape(subject.split()[0])  # "Project" or "Supplier"
             # Don't skip past another entity of the subject's kind
             gap = rf"(?:(?!(?-i:\b{kind}\s+[A-Z])).){{0,100}}?"
             pattern = rf"{exact(subject)}{gap}\b(?:{verbs})\b{gap}{target}"
@@ -149,6 +151,14 @@ class FactExtractor:
         for project in projects:
             for supplier in suppliers:
                 score = find(project, association, exact(supplier))
+                # Also "collaborating with <supplier> on <project>"
+                reverse = rf"(?:{association}) {exact(supplier)} on {exact(project)}"
+                if not score and any(
+                    re.search(reverse, s, re.IGNORECASE)
+                    and not re.search(NEGATION, s, re.IGNORECASE)
+                    for s in sentences
+                ):
+                    score = 0.95
                 if score:
                     add_fact(project_ids[project], "associated_with",
                              supplier_ids[supplier], score)

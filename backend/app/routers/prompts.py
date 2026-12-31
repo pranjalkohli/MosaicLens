@@ -10,7 +10,7 @@ from app.services.pipeline import check_prompt
 router = APIRouter(tags=["prompts"], dependencies=[Depends(require("employee"))])
 
 
-@router.post("/api/check", response_model=PromptCheckResponse)
+@router.post("/api/submit", response_model=PromptCheckResponse)
 @router.post("/prompts/check", response_model=PromptCheckResponse)
 def check(request: PromptCheckRequest, db: Session = Depends(get_db)):
     return check_prompt(db, request)

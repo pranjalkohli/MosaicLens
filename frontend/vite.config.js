@@ -14,8 +14,9 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       proxy: {
-        '/api/check': forward(env.EMPLOYEE_API_KEY),
+        '/api/submit': forward(env.EMPLOYEE_API_KEY),
         '/api/alerts': forward(env.SECURITY_API_KEY),
+        '/api/graph': forward(env.SECURITY_API_KEY),
       },
     },
   }

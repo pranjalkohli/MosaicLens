@@ -15,7 +15,6 @@ sys.path += [str(ROOT / "ai-engine"), str(ROOT / "security-engine")]
 
 from fact_extraction import FactExtractor
 from graph_manager import KnowledgeGraph
-from inference_scoring import InferenceScorer
 from outsider_simulation import OutsiderSimulator
 from tavily_checker import assess_public_availability
 
@@ -83,9 +82,7 @@ def assess(facts: list) -> list[dict]:
         )
         simulator.add_disclosure(_payload(fact, str(fact.id)))  # it adds the prefix itself
 
-    inferences = InferenceScorer().score_inferences(
-        simulator.simulate()["inferences"], simulator.knowledge_base
-    )
+    inferences = simulator.simulate()["inferences"]
     results = []
     for inference in inferences:
         public = _is_public(inference["inferred_information"])

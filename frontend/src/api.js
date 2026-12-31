@@ -1,5 +1,5 @@
-const USE_MOCK = true // set to false when the backend is ready
-const BASE = 'http://localhost:8000'
+const USE_MOCK = false // set to false when the backend is ready
+const BASE = '' // Vite forwards /api to the backend
 
 async function call(path, body) {
   const res = await fetch(BASE + path, body && {

@@ -3,7 +3,7 @@ SEC=$(grep SECURITY_API_KEY .env | cut -d= -f2)
 URL=http://127.0.0.1:8000
 
 send() {
-  curl -s -m 10 $URL/api/check -H "X-API-Key: $EMP" \
+  curl -s -m 10 $URL/api/submit -H "X-API-Key: $EMP" \
     -H "Content-Type: application/json" \
     -d "{\"employee_id\":\"$1\",\"session_id\":\"$1\",\"masked_prompt\":\"$2\"}"
   echo

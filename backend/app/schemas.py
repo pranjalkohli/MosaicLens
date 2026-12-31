@@ -28,6 +28,7 @@ class PromptCheckRequest(Input):
     employee_id: text(64)
     session_id: text(64)
     masked_prompt: text(5000)
+    confirm: bool = False  # employee chose "Send anyway"
 
 
 class PromptCheckResponse(BaseModel):
@@ -35,6 +36,8 @@ class PromptCheckResponse(BaseModel):
     risk_score: float
     warning: str = ""
     safer_prompt: str = ""
+    events: list[str] = []
+    ai_response: str = ""
 
 
 # ---------- Facts ----------
@@ -105,3 +108,20 @@ class AlertOut(BaseModel):
     decision: Decision
     inferred_secret: str
     clues: list[Clue]
+
+
+# ---------- Knowledge graph (used by the dashboard) ----------
+class GraphNode(BaseModel):
+    id: str
+    isNew: bool
+
+
+class GraphEdge(BaseModel):
+    source: str
+    target: str
+    isNew: bool
+
+
+class GraphOut(BaseModel):
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
