@@ -1,55 +1,55 @@
 from fact_extraction import FactExtractor
 from outsider_simulation import OutsiderSimulator
 from inference_scoring import InferenceScorer
+from contradiction_detection import ContradictionDetector
 
 extractor = FactExtractor()
 simulator = OutsiderSimulator()
 scorer = InferenceScorer()
+detector = ContradictionDetector()
 
-# Employee message 1
-message_1 = "Project Falcon works with Supplier X."
+messages = [
+    ("Project Falcon works with Supplier X.", "DISCLOSURE_001"),
+    ("Project Falcon will launch in March.", "DISCLOSURE_002"),
+    ("Supplier X is handling hardware.", "DISCLOSURE_003")
+]
 
-print("\nProcessing Disclosure 1...")
+for message, source_id in messages:
 
-extraction_1 = extractor.extract_facts(
-    message_1,
-    "DISCLOSURE_001"
-)
+    print(f"\nProcessing {source_id}...")
 
-simulator.add_disclosure(extraction_1)
+    extraction = extractor.extract_facts(message, source_id)
 
-print("Extracted facts:", extraction_1["facts"])
+    simulator.add_disclosure(extraction)
 
+    print("Extracted facts:", extraction["facts"])
 
-# Employee message 2
-message_2 = "Project Falcon will launch in March."
+knowledge_base = simulator.get_knowledge_base()
 
-print("\nProcessing Disclosure 2...")
+inference_result = simulator.simulate()
 
-extraction_2 = extractor.extract_facts(
-    message_2,
-    "DISCLOSURE_002"
-)
+contradictions = detector.detect(knowledge_base)
 
-simulator.add_disclosure(extraction_2)
+scored_inferences = []
 
-print("Extracted facts:", extraction_2["facts"])
+for inference in inference_result["inferences"]:
 
+    score = scorer.calculate_inference_score(
+        inference,
+        knowledge_base,
+        contradictions
+    )
 
-# Generate cumulative inference
-result = simulator.simulate()
-
-# Calculate confidence
-result["inferences"] = scorer.score_inferences(
-    result["inferences"],
-    simulator.knowledge_base
-)
+    scored_inferences.append(score)
 
 print("\n" + "=" * 50)
 print("FINAL MOSAIC LENS INFERENCE")
 print("=" * 50)
 
-print(result)
+for inference in scored_inferences:
+    print(inference)
 
-print("\nTotal disclosures:", 2)
-print("Total facts collected:", len(simulator.knowledge_base))
+print("\nTotal disclosures:", len(messages))
+print("Total facts collected:", len(knowledge_base["facts"]))
+print("Total inferences:", len(scored_inferences))
+print("Total contradictions:", contradictions["contradiction_count"])

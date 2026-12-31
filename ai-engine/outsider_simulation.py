@@ -1,11 +1,20 @@
+from entity_resolution import EntityResolver
+
+
 class OutsiderSimulator:
 
     def __init__(self):
+
         self.knowledge_base = []
         self.entities = {}
-        self.entity_lookup = {}
         self.entity_aliases = {}
         self.seen_fact_ids = set()
+
+        self.resolver = EntityResolver()
+
+    # --------------------------------
+    # ADD DISCLOSURE
+    # --------------------------------
 
     def add_disclosure(self, extraction_result):
 
@@ -17,28 +26,26 @@ class OutsiderSimulator:
             if facts else "UNKNOWN"
         )
 
-        # Match entities across different disclosures
+        # Resolve entities
         for entity in entities:
 
             mention_id = entity["mention_id"]
             label = entity["label"]
+            entity_type = entity.get("type", "unknown")
 
-            normalized_label = label.strip().lower()
+            canonical_id = self.resolver.resolve(
+                label,
+                entity_type
+            )
 
-            if normalized_label not in self.entity_lookup:
-
-                canonical_id = f"ENTITY_{len(self.entities) + 1}"
-
-                self.entity_lookup[normalized_label] = canonical_id
-                self.entities[canonical_id] = label
-
-            else:
-                canonical_id = self.entity_lookup[normalized_label]
+            self.entities[canonical_id] = (
+                self.resolver.entities[canonical_id]["canonical_name"]
+            )
 
             alias = f"{source_id}:{mention_id}"
             self.entity_aliases[alias] = canonical_id
 
-        # Add facts using canonical entity IDs
+        # Add facts to knowledge base
         for fact in facts:
 
             original_fact_id = fact["fact_id"]
@@ -53,9 +60,11 @@ class OutsiderSimulator:
             updated_fact = fact.copy()
 
             updated_fact["fact_id"] = unique_fact_id
+
             updated_fact["subject"] = self.entity_aliases.get(
                 subject_alias, subject_alias
             )
+
             updated_fact["object"] = self.entity_aliases.get(
                 object_alias, object_alias
             )
@@ -65,73 +74,145 @@ class OutsiderSimulator:
 
         return self.knowledge_base
 
-    def simulate(self):
+    # --------------------------------
+    # BUILD CONNECTIONS
+    # --------------------------------
+
+    def get_connections(self):
 
         connections = {}
 
         for fact in self.knowledge_base:
 
             subject = fact["subject"]
-            connections.setdefault(subject, []).append(fact)
+            obj = fact["object"]
+
+            connections.setdefault(
+                subject, []
+            ).append((fact, "subject"))
+
+            connections.setdefault(
+                obj, []
+            ).append((fact, "object"))
+
+        return connections
+
+    # --------------------------------
+    # MULTI-HOP OUTSIDER SIMULATION
+    # --------------------------------
+
+    def simulate(self):
+
+        connections = self.get_connections()
 
         inferences = []
-        inference_id = 1
+        seen_paths = set()
 
-        for entity_id, facts in connections.items():
+        MAX_DEPTH = 3
 
-            if len(facts) < 2:
-                continue
+        for start_entity in connections:
 
-            entity_name = self.entities.get(entity_id, entity_id)
-
-            relationships = []
-
-            for fact in facts:
-
-                object_name = self.entities.get(
-                    fact["object"], fact["object"]
-                )
-
-                predicate = fact["predicate"]
-
-                if predicate == "associated_with":
-                    relationships.append(
-                        f"is associated with {object_name}"
-                    )
-
-                elif predicate == "launches_in":
-                    relationships.append(
-                        f"is scheduled to launch in {object_name}"
-                    )
-
-                else:
-                    relationships.append(
-                        f"has relationship {predicate} with {object_name}"
-                    )
-
-            description = (
-                f"{entity_name} " + " and ".join(relationships) + "."
-            )
-
-            supporting_fact_ids = [
-                fact["fact_id"] for fact in facts
+            stack = [
+                (start_entity, [], {start_entity})
             ]
 
-            confidence = round(
-                sum(fact["confidence"] for fact in facts) / len(facts),
-                2
-            )
+            while stack:
 
-            inferences.append({
-                "inference_id": f"I{inference_id}",
-                "inferred_information": description,
-                "supporting_fact_ids": supporting_fact_ids,
-                "confidence": confidence
-            })
+                current_entity, path, visited = stack.pop()
 
-            inference_id += 1
+                # Generate inference after at least 2 connected facts
+                if len(path) >= 2:
+
+                    fact_ids = tuple(
+                        sorted(
+                            fact["fact_id"]
+                            for fact, role in path
+                        )
+                    )
+
+                    if fact_ids not in seen_paths:
+
+                        seen_paths.add(fact_ids)
+
+                        relationships = []
+                        confidences = []
+
+                        for fact, role in path:
+
+                            subject = self.entities.get(
+                                fact["subject"],
+                                fact["subject"]
+                            )
+
+                            obj = self.entities.get(
+                                fact["object"],
+                                fact["object"]
+                            )
+
+                            relationships.append(
+                                f"{subject} {fact['predicate']} {obj}"
+                            )
+
+                            confidences.append(
+                                fact.get("confidence", 0.5)
+                            )
+
+                        inferences.append({
+
+                            "inference_id": (
+                                f"I{len(inferences) + 1}"
+                            ),
+
+                            "inferred_information": (
+                                "An outsider can connect these disclosures: "
+                                + "; ".join(relationships)
+                                + "."
+                            ),
+
+                            "supporting_fact_ids": [
+                                fact["fact_id"]
+                                for fact, role in path
+                            ],
+
+                            "confidence": round(
+                                sum(confidences) / len(confidences),
+                                2
+                            )
+                        })
+
+                # Stop exploring after maximum depth
+                if len(path) >= MAX_DEPTH:
+                    continue
+
+                # Explore neighbouring entities
+                for fact, role in connections[current_entity]:
+
+                    if role == "subject":
+                        next_entity = fact["object"]
+                    else:
+                        next_entity = fact["subject"]
+
+                    if next_entity in visited:
+                        continue
+
+                    stack.append((
+                        next_entity,
+                        path + [(fact, role)],
+                        visited | {next_entity}
+                    ))
 
         return {
             "schema_version": "1.0",
             "inferences": inferences
+        }
+
+    # --------------------------------
+    # GET KNOWLEDGE BASE
+    # --------------------------------
+
+    def get_knowledge_base(self):
+
+        return {
+            "entities": self.entities,
+            "facts": self.knowledge_base
         }
