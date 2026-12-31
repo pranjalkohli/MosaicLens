@@ -2,3 +2,11 @@ nav { display: flex; justify-content: center; gap: .5rem; }
 nav button[aria-pressed='false'] { background: #fff; color: #2b3a8f; }
 .trail li { padding: 0 0 1rem .5rem; }
 .trail li.final { color: #b3261e; }
+.graph { width: 100%; background: #fff; }
+.graph line { stroke: #8a94ad; stroke-width: 2; }
+.graph circle { fill: #2b3a8f; }
+.graph text { font-size: 13px; }
+.graph line.new { stroke: #c98a00; animation: appear 1s ease-out; }
+.graph g.new circle { fill: #c98a00; }
+.graph g.new { animation: appear 1s ease-out; }
+@keyframes appear { from { opacity: 0; } }

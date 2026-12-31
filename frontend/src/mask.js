@@ -1,6 +1,8 @@
 // Fictional demo names. Each always gets the same label, for every employee.
 const KNOWN = {
   'Acme': '[SUPPLIER_1]',
+  'Supplier Y': '[SUPPLIER_2]',
+  'Project Orion': '[PROJECT_2]',
   'Project Kite': '[PROJECT_1]',
   'Nimbus Labs': '[COMPANY_1]',
 }
