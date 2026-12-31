@@ -1,0 +1,4 @@
+nav { display: flex; justify-content: center; gap: .5rem; }
+nav button[aria-pressed='false'] { background: #fff; color: #2b3a8f; }
+.trail li { padding: 0 0 1rem .5rem; }
+.trail li.final { color: #b3261e; }
