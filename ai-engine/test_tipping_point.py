@@ -1,81 +1,59 @@
 from fact_extraction import FactExtractor
-from outsider_simulation import OutsiderSimulator
-from inference_scoring import InferenceScorer
-from evaluator import InferenceEvaluator
+from secret_reconstruction import SecretReconstructor
 
 extractor = FactExtractor()
-simulator = OutsiderSimulator()
-scorer = InferenceScorer()
-evaluator = InferenceEvaluator()
+reconstructor = SecretReconstructor()
 
-# Hidden company information
-ground_truth = [
-    "Project Falcon",
-    "Supplier X",
-    "March"
-]
-
-# Employee disclosures
 disclosures = [
     {
         "source_id": "DISCLOSURE_001",
-        "message": "Project Falcon works with Supplier X."
+        "message": "Project Orion is associated with Supplier Y."
     },
     {
         "source_id": "DISCLOSURE_002",
-        "message": "Project Falcon will launch in March."
+        "message": "Project Orion will launch in September."
+    },
+    {
+        "source_id": "DISCLOSURE_003",
+        "message": "Supplier Y is handling hardware."
     }
 ]
 
-tipping_point = None
+extracted_disclosures = []
 
 for disclosure in disclosures:
-
     print("\nProcessing:", disclosure["source_id"])
 
-    # Extract facts from employee message
-    extracted_data = extractor.extract_facts(
+    extracted = extractor.extract_facts(
         disclosure["message"],
         disclosure["source_id"]
     )
 
-    # Add facts to outsider's knowledge
-    knowledge_base = simulator.add_disclosure(
-        extracted_data
-    )
+    extracted_disclosures.append(extracted)
+    print("Extracted facts:", extracted["facts"])
 
-    # Generate cumulative inferences
-    result = simulator.simulate()
-
-    # Calculate confidence
-    result["inferences"] = scorer.score_inferences(
-        result["inferences"],
-        knowledge_base
-    )
-
-    # Evaluate against hidden information
-    evaluation = evaluator.evaluate(
-        result["inferences"],
-        ground_truth
-    )
-
-    print("Inferences:", result["inferences"])
-    print("Evaluation:", evaluation)
-
-    # Identify first disclosure that reveals the secret
-    if (
-        tipping_point is None
-        and evaluation["correct_inferences"] > 0
-    ):
-        tipping_point = disclosure["source_id"]
-
+result = reconstructor.detect_critical_disclosure(
+    extracted_disclosures
+)
 
 print("\n" + "=" * 50)
 print("TIPPING POINT ANALYSIS")
 print("=" * 50)
 
-if tipping_point:
-    print("Tipping point detected!")
-    print("Critical disclosure:", tipping_point)
+for item in result["critical_disclosures"]:
+    print("\nSecret:", item["secret_id"])
+    print("Critical disclosure:", item["critical_disclosure_id"])
+    print("Confidence:", item["confidence"])
+    print("Supporting facts:", item["supporting_fact_ids"])
+
+if result["critical_disclosures"]:
+    print("\nTipping point successfully detected!")
 else:
-    print("No tipping point detected.")
+    print("\nNo tipping point detected.")
+
+print("\nDisclosure history:")
+for item in result["disclosure_history"]:
+    print(item["disclosure_id"], "->", [
+        r["is_reconstructed"]
+        for r in item["reconstruction_results"]
+    ])
