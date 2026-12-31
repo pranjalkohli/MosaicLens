@@ -571,9 +571,99 @@ class KnowledgeGraph:
                 target,
                 "| Sensitivity:",
                 attributes["sensitivity"]
-)
+            )
 
-            for disclosure in attributes["disclosures"]:
+            for disclosure in attributes.get("disclosures", []):
+                print("  Disclosure:", disclosure)
+
+        print("\nTotal entities:", self.graph.number_of_nodes())
+        print("Total facts:", self.graph.number_of_edges())
+
+    
+    def export_visualization_data(self):
+        """
+        Export knowledge graph data in a format suitable
+        for frontend visualization.
+        """
+
+        nodes = []
+
+        for entity_id, attributes in self.graph.nodes(data=True):
+            nodes.append({
+                "id": str(entity_id),
+                "label": attributes.get("label", entity_id),
+                "type": attributes.get("entity_type", "unknown")
+            })
+
+        edges = []
+
+        for source, target, key, attributes in self.graph.edges(
+            keys=True, data=True
+        ):
+            edges.append({
+                "id": f"{source}_{target}_{key}",
+                "source": str(source),
+                "target": str(target),
+                "label": attributes.get("relationship", "related_to"),
+                "sensitivity": attributes.get("sensitivity", "internal"),
+                "disclosure_count": len(
+                    attributes.get("disclosures", [])
+                )
+            })
+
+        return {
+            "nodes": nodes,
+            "edges": edges,
+            "total_entities": len(nodes),
+            "total_relationships": len(edges)
+        }
+    def create_security_decision(self, risk_assessment):
+
+        if not isinstance(risk_assessment, dict):
+            raise ValueError("Risk assessment must be a dictionary")
+
+        risk_level = risk_assessment.get("risk_level")
+        risk_score = risk_assessment.get("risk_score")
+
+        if risk_level not in {"LOW", "MEDIUM", "HIGH", "CRITICAL"}:
+            raise ValueError("Invalid risk level")
+
+        if not isinstance(risk_score, (int, float)) or isinstance(risk_score, bool):
+            raise ValueError("Invalid risk score")
+
+        if not 0 <= risk_score <= 100:
+            raise ValueError("Risk score must be between 0 and 100")
+
+        if risk_level == "CRITICAL":
+            action = "BLOCK"
+            message = "Critical security risk detected. This information may expose sensitive data."
+
+        elif risk_level == "HIGH":
+            action = "BLOCK"
+            message = "High security risk detected. The combined information could reveal sensitive details."
+
+        elif risk_level == "MEDIUM":
+            action = "WARN"
+            message = "Potential information exposure detected. Review this prompt before proceeding."
+
+        else:
+            action = "ALLOW"
+            message = "No significant information exposure detected."
+
+        return {
+            "action": action,
+            "risk_level": risk_level,
+            "risk_score": risk_score,
+            "message": message,
+            "supporting_facts": risk_assessment.get("supporting_facts", []),
+            "public_information_found": risk_assessment.get(
+                "public_information_found", False
+            )
+        }
+
+        
+
+        for disclosure in attributes["disclosures"]:
                 print("  Disclosure:", disclosure)
 
         print("\nTotal entities:", self.graph.number_of_nodes())

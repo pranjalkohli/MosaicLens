@@ -179,10 +179,72 @@ final_risk = kg.assess_inference_with_public_context(
     public_assessment
 )
 
+def create_security_decision(self, risk_assessment):
+
+        if not isinstance(risk_assessment, dict):
+            raise ValueError("Risk assessment must be a dictionary")
+
+        risk_level = risk_assessment.get("risk_level")
+        risk_score = risk_assessment.get("risk_score")
+
+        if risk_level not in {"LOW", "MEDIUM", "HIGH", "CRITICAL"}:
+            raise ValueError("Invalid risk level")
+
+        if not isinstance(risk_score, (int, float)):
+            raise ValueError("Invalid risk score")
+
+        if risk_level == "CRITICAL":
+            action = "BLOCK"
+            message = "Critical security risk detected. This information may expose sensitive data."
+
+        elif risk_level == "HIGH":
+            action = "BLOCK"
+            message = "High security risk detected. The combined information could reveal sensitive details."
+
+        elif risk_level == "MEDIUM":
+            action = "WARN"
+            message = "Potential information exposure detected. Review this prompt before proceeding."
+
+        else:
+            action = "ALLOW"
+            message = "No significant information exposure detected."
+
+        return {
+            "action": action,
+            "risk_level": risk_level,
+            "risk_score": risk_score,
+            "message": message,
+            "supporting_facts": risk_assessment.get(
+                "supporting_facts", []
+            ),
+            "public_information_found": risk_assessment.get(
+                "public_information_found", False
+            )
+        }
+
 print("Public information found:", final_risk["public_information_found"])
 print("Original risk:", final_risk["risk_score"])
 print("Final risk level:", final_risk["risk_level"])
 
+print("\n--- GRAPH VISUALIZATION DATA ---")
+
+visualization_data = kg.export_visualization_data()
+
+print(visualization_data)
 
 
 
+
+print("\n--- SECURITY DECISION ---")
+
+decision = kg.create_security_decision({
+    "risk_level": "HIGH",
+    "risk_score": 52,
+    "supporting_facts": [
+        {"fact_id": "F1", "sensitivity": "confidential"},
+        {"fact_id": "F2", "sensitivity": "confidential"}
+    ],
+    "public_information_found": False
+})
+
+print(decision)
