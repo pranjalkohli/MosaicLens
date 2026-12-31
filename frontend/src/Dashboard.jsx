@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getAlerts } from './api'
+import KnowledgeGraph from './KnowledgeGraph'
 import './Dashboard.css'
 
 const when = (t) => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
@@ -14,6 +15,7 @@ export default function Dashboard() {
 
   return (
     <main>
+      <KnowledgeGraph />
       <h1>Security alerts</h1>
       {error && <p role="alert">Couldn't load alerts ({error}). Reload to try again.</p>}
       {!alerts && !error && <p>Loading…</p>}
