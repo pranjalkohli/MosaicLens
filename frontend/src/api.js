@@ -1,5 +1,5 @@
-const USE_MOCK = true // set to false when Person 2's backend is ready
-const BASE = 'http://localhost:8000'
+const USE_MOCK = false
+const BASE = ''
 
 export async function checkPrompt(body) {
   if (USE_MOCK) return mockCheck(body)

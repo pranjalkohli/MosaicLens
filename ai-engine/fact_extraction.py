@@ -84,6 +84,11 @@ class FactExtractor:
 
                     project_aliases[canonical_name] = match.group(0)
 
+        # Masked project labels from the frontend, e.g. [PROJECT_1]
+        for label in re.findall(r"\[PROJECT_\d+\]", message):
+            add_entity("project", label)
+            project_aliases[label] = label
+
         projects = list(project_aliases.keys())
 
         # Extract suppliers
@@ -93,6 +98,7 @@ class FactExtractor:
             re.IGNORECASE
         )
 
+        suppliers += re.findall(r"\[SUPPLIER_\d+\]", message)
         suppliers = list(dict.fromkeys(suppliers))
 
         # Extract months
